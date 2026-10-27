@@ -1,0 +1,1 @@
+_Published from [`docs/wiki/`](https://github.com/buttception/Meow2/tree/main/docs/wiki) in the repository. Edit it there (via a PR); changes made here in the wiki are overwritten on the next publish._

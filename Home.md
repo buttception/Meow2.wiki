@@ -1,3 +1,44 @@
 # Meow2 Wiki
 
-Placeholder. The full wiki is published from docs/wiki in the repository.
+Meow2 is a modular C++20 game engine: Vulkan and Direct3D 12 behind one RHI (switchable at runtime), SDL3 windowing, DirectXMath, Jolt physics, HLSL shaders via DXC, and glTF 2.0 assets. Windows first; Linux and Android planned.
+
+This wiki is the developer documentation: what each feature does, how to use it, and how it works. Each module gets a page as it is implemented.
+
+## Projects
+
+| Project | What it is |
+|---|---|
+| `Meow2Engine` | static library with all runtime code |
+| `Meow2Renderer` | showcase and test bed for rendering (Dear ImGui) |
+| `Meow2Editor` | Qt 6.8 editor, drivable by AI agents over MCP |
+| `Meow2Player` | standalone runtime for exported games |
+
+## Quick start (Windows)
+
+From a *Developer PowerShell for VS 2022*:
+
+```
+git clone --recurse-submodules https://github.com/buttception/Meow2.git
+cd Meow2
+cmake --workflow --preset windows-msvc-debug     # configure + build + test
+```
+
+See [Building](Building) for all presets and [Testing](Testing) for running and writing tests.
+
+## Pages
+
+| Module | Page | Status |
+|---|---|---|
+| Build system | [Building](Building) | ✅ M0 |
+| Testing | [Testing](Testing) | ✅ M0 |
+| Platform & config header | [Platform](Platform) | ✅ M0 |
+| Code style & warnings | [CodeStyle](CodeStyle) | ✅ M0 |
+| CI (GitHub Actions) | [CI](CI) | ✅ M0 |
+| Architecture (DI, globals, threading) | [Architecture](Architecture) | ✅ M0 |
+| Working with AI agents (Claude Code, worktrees) | [AgentWorkflow](AgentWorkflow) | ✅ M0 |
+
+## Roadmap
+
+M0 (foundation) is done. Next up is M1: core and memory (asserts, allocators, job system, sanitizers). The full roadmap is in [milestones.md](https://github.com/buttception/Meow2/blob/main/milestones.md).
+
+See also: [techstack.md](https://github.com/buttception/Meow2/blob/main/techstack.md) (stack and conventions), [AGENTS.md](https://github.com/buttception/Meow2/blob/main/AGENTS.md) (how agents work on this repo).
