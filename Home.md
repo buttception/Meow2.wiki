@@ -23,22 +23,31 @@ cd Meow2
 cmake --workflow --preset windows-msvc-debug     # configure + build + test
 ```
 
-See [Building](Building) for all presets and [Testing](Testing) for running and writing tests.
+See [Building](Building.md) for all presets and [Testing](Testing.md) for running and writing tests.
 
 ## Pages
 
 | Module | Page | Status |
 |---|---|---|
-| Build system | [Building](Building) | ✅ M0 |
-| Testing | [Testing](Testing) | ✅ M0 |
-| Platform & config header | [Platform](Platform) | ✅ M0 |
-| Code style & warnings | [CodeStyle](CodeStyle) | ✅ M0 |
-| CI (GitHub Actions) | [CI](CI) | ✅ M0 |
-| Architecture (DI, globals, threading) | [Architecture](Architecture) | ✅ M0 |
-| Working with AI agents (Claude Code, worktrees) | [AgentWorkflow](AgentWorkflow) | ✅ M0 |
+| Build system | [Building](Building.md) | ✅ M0 |
+| Testing | [Testing](Testing.md) | ✅ M0 |
+| Platform & config header | [Platform](Platform.md) | ✅ M0 |
+| Asserts & debugger detection | [Asserts](Asserts.md) | ✅ M1 |
+| Error handling (`Result<T>`) | [ErrorHandling](ErrorHandling.md) | ✅ M1 |
+| Crash dumps (minidumps) | [CrashDumps](CrashDumps.md) | ✅ M1 (Windows) |
+| Logging (spdlog) | [Logging](Logging.md) | ✅ M1 |
+| Memory (arenas, tracking, leak check, memory tags) | [Memory](Memory.md) | ✅ M1 |
+| Code style & warnings | [CodeStyle](CodeStyle.md) | ✅ M0 |
+| CI (GitHub Actions) | [CI](CI.md) | ✅ M0 |
+| Architecture (DI, globals, threading) | [Architecture](Architecture.md) | ✅ M0 |
+| Working with AI agents (Claude Code, worktrees) | [AgentWorkflow](AgentWorkflow.md) | ✅ M0 |
 
 ## Roadmap
 
-M0 (foundation) is done. Next up is M1: core and memory (asserts, allocators, job system, sanitizers). The full roadmap is in [milestones.md](https://github.com/buttception/Meow2/blob/main/milestones.md).
+M0 (foundation) is done (`v0.1.0`). Next up is **M1, core runtime**: asserts, logging, crash dumps, config, memory (arenas, tracking by tag), events, job system (enkiTS), Tracy profiling, sanitizers and release zips. After that, **M2, platform**: SDL3 window, game loop and input. The full roadmap is in [milestones.md](../../milestones.md).
 
-See also: [techstack.md](https://github.com/buttception/Meow2/blob/main/techstack.md) (stack and conventions), [AGENTS.md](https://github.com/buttception/Meow2/blob/main/AGENTS.md) (how agents work on this repo).
+## API reference
+
+The generated Doxygen reference for the public engine API is at **https://buttception.github.io/Meow2/**. It's rebuilt on every merge to `main`, and the wiki explains concepts and usage, while the reference lists every class, function and macro.
+
+See also: [techstack.md](../../techstack.md) (stack and conventions), [AGENTS.md](../../AGENTS.md) (how agents work on this repo).

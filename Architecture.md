@@ -1,6 +1,6 @@
 # Architecture: dependency injection, ownership, threading
 
-Rules: [techstack.md §18–19](https://github.com/buttception/Meow2/blob/main/techstack.md#18-architecture-dependency-injection-ownership-no-globals). This page explains them with examples.
+Rules: [techstack.md §18–19](../../techstack.md#18-architecture-dependency-injection-ownership-no-globals). This page explains them with examples.
 
 ## The problem with globals
 

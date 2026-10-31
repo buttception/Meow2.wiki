@@ -10,8 +10,9 @@
 | `Meow2Player` | executable | `Meow2Player/` | `Meow2::Engine` |
 
 Inside `Meow2Engine/`:
-- `include/Meow2/<Module>/` — public headers, included as `#include <Meow2/Core/Version.h>`
-- `src/<Module>/` — private sources (and templates for generated headers)
+- `include/Meow2/<Subsystem>/[<Module>/]` — public headers, included as `#include <Meow2/Core/Version.h>`
+- `src/<Subsystem>/[<Module>/][<Backend>/]` — private sources (and templates for generated headers); OS- and library-specific code in the last level (`src/Core/Win32/`)
+- At most three folder levels; the subsystem list is in [techstack.md §2](../../techstack.md).
 - generated headers (e.g. `Meow2/Core/Version.h`) are written to the build folder at configure time
 
 Build output goes to `<build dir>/bin` (executables) and `<build dir>/lib` (libraries).
@@ -73,6 +74,45 @@ ctest --test-dir build/vs2022 -C Debug --output-on-failure
 - `-A x64` matters: without it the generator may pick the 32-bit platform.
 - Multi-config generators need `--config` when building and `-C` when testing; without `-C`, `ctest` can't find the test executables.
 - `Format.Check` also runs here: CMake looks for clang-format inside the Visual Studio installation the generator chose (`CMAKE_GENERATOR_INSTANCE`).
+
+### Presets for the solution
+
+`CMakePresets.json` has the same thing as presets, so you don't have to remember the flags:
+
+| Command | Does |
+|---|---|
+| `cmake --preset windows-vs2022` | generate/refresh `build/vs2022/Meow2.sln` (always re-runs CMake) |
+| `cmake --build --preset windows-vs2022-regenerate` | re-run CMake **only if** a CMake file changed, and update the `.sln`/`.vcxproj`; **compiles nothing** |
+| `cmake --build --preset windows-vs2022-debug` (`-relwithdebinfo`, `-release`) | build one configuration |
+| `ctest --preset windows-vs2022-debug` (…) | run the tests of that configuration |
+
+**How regeneration works:** CMake records every file it read while configuring (`CMakeLists.txt`, `cmake/*.cmake`, `Version.h.in`, …). The Visual Studio generator adds a small project, **`ZERO_CHECK`**, that compares those files' timestamps with the last run and re-runs CMake if any changed. Every normal build runs `ZERO_CHECK` first. The `regenerate` preset builds **only** `ZERO_CHECK`, so it refreshes the solution without compiling. CMake only rewrites a `.vcxproj` whose content actually changes, so Visual Studio asks to reload just those projects.
+
+Source files are listed explicitly in `CMakeLists.txt` (no globbing), so creating a `.cpp` on disk changes nothing until it's added to a `target_sources()` list. That edit is what triggers the regeneration.
+
+### Automatic regeneration after `git pull` (git hooks)
+
+The repository has git hooks in `.githooks/`. When you configure, CMake points git at them (`git config core.hooksPath .githooks`) unless you've set a different hooks path. After that, when Visual Studio has the solution open:
+
+| You run | Hook | What happens |
+|---|---|---|
+| `git pull` (merge), `git merge` | `post-merge` | if any `CMakeLists.txt`, `*.cmake`, `*.in` or `CMakePresets.json` changed, it runs `cmake --build --preset windows-vs2022-regenerate` |
+| `git pull --rebase`, `git rebase` | `post-rewrite` | same, once at the end of the rebase |
+| `git switch` / `git checkout <branch>` | `post-checkout` | same, comparing the old and new branch |
+
+Visual Studio then sees the rewritten `.sln`/`.vcxproj` files and shows its **reload** prompt. Nothing is compiled. If only `.cpp`/`.h` files changed, or there's no `build/vs2022` solution, the hooks do nothing. They never fail the git command; they only print what they did, or what to run by hand.
+
+- It works for pulls from the command line, from Visual Studio's Git window, and from other git tools: they all run the hooks.
+- `-DMEOW2_GIT_HOOKS=OFF` stops CMake from setting the hooks path, and `git config --unset core.hooksPath` removes it.
+- CI never sets it (`CI` environment variable), so build machines' checkouts aren't modified.
+- It's local to your clone (`.git/config`) and shared by its worktrees.
+
+### Filters and solution folders
+
+`cmake/Meow2SourceGroups.cmake` makes Solution Explorer mirror the disk:
+- **Filters:** each file's filter is its folder below `include/Meow2/`, `src/` or `tests/`, so `Core\Assert.h` and `Core\Assert.cpp` sit together under `Core`, and `src/Core/Win32/DebuggerWin32.cpp` is under `Core\Win32`. There are at most three levels (Subsystem\Module\Backend); anything deeper is shown at the third level. Generated headers (e.g. `Version.h` in the build folder) go to their module's filter too.
+- **Solution folders:** `Engine` (Meow2Engine), `Apps` (Renderer, Editor, Player), `Tests` (test executables, warning probe), `External` (googletest), `Tools` (`format`, `format-check`, `docs`). CMake's own `ALL_BUILD`, `ZERO_CHECK` and `RUN_TESTS` are in `CMakePredefinedTargets`.
+- New targets call `meow2_source_groups(<target>)` at the end of their `CMakeLists.txt` and set `FOLDER` (AGENTS.md §3).
 - Personal tweaks (other compilers, extra cache variables) go in `CMakeUserPresets.json`, which is git-ignored and can `inherit` from the shared presets.
 
 ## Building by hand (without presets)
@@ -104,11 +144,11 @@ meow2_add_smoke_test(Smoke.MyApp.Runs MyApp "MyApp.*${PROJECT_VERSION}")
 | Version | Released when | Tag |
 |---|---|---|
 | 0.1.0 | M0 (foundation) done | `v0.1.0` |
-| 0.2.0 | M1 (core & memory) done | `v0.2.0` |
+| 0.2.0 | M1 (core runtime) done | `v0.2.0` |
 | 0.N+1.0 | milestone N done | `v0.N+1.0` |
 | 0.Y.Z (Z > 0) | a fix to the already-released 0.Y | `v0.Y.Z` |
 
 - Only the PR that closes a milestone changes `VERSION`. Normal feature PRs never touch it, so they never conflict on that line.
 - While M1 is being worked on, `main` still says 0.1.0. To tell such builds apart, the version string will carry the git commit as build metadata, e.g. `0.1.0+g1a2b3c4` (planned for M1).
 - `git describe --tags` shows where a checkout is relative to the last release, e.g. `v0.1.0-12-g1a2b3c4` = 12 commits after 0.1.0.
-- Full rules: [techstack.md §21](https://github.com/buttception/Meow2/blob/main/techstack.md) and [AGENTS.md §2.7](https://github.com/buttception/Meow2/blob/main/AGENTS.md).
+- Full rules: [techstack.md §21](../../techstack.md) and [AGENTS.md §2.7](../../AGENTS.md).

@@ -4,10 +4,10 @@ Every PR and every push to `main` builds and tests Meow2 automatically:
 
 | Job | Runs on | When |
 |---|---|---|
-| `Linux (Clang Debug)`, `Linux (Clang RelWithDebInfo)`, `Linux (Clang Release)`, `Linux (GCC Debug)` | GitHub-hosted Ubuntu 24.04 (free for public repos) | every PR (including forks), push to `main` |
+| `Linux (Clang Debug)`, `Linux (GCC Debug)` | GitHub-hosted Ubuntu 24.04 (free for public repos) | every PR (including forks), push to `main` |
 | `Windows (MSVC debug)`, `Windows (MSVC relwithdebinfo)`, `Windows (MSVC release)` | **your PC** (self-hosted runner, label `meow2`) | push to `main`, PRs from branches **in this repo**, manual runs. **Never for PRs from forks.** |
 
-Workflow: [`.github/workflows/ci.yml`](https://github.com/buttception/Meow2/blob/main/.github/workflows/ci.yml). Each job runs the same thing you run locally: `cmake --workflow --preset …`.
+Workflow: [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml). Each job runs the same thing you run locally: `cmake --workflow --preset …`.
 
 ---
 
@@ -40,10 +40,14 @@ GitHub → **Settings → Rules → Rulesets → New ruleset → New branch rule
 - Leave **Bypass list** empty
 - **Create**
 
-**After the CI PR is merged** (the checks only exist from then on), add required checks. Easiest: **Rulesets → ⋯ → Import a ruleset** with [`.github/rulesets/protect-main.json`](https://github.com/buttception/Meow2/blob/main/.github/rulesets/protect-main.json) (delete the old one first). Or edit the ruleset → ✅ **Require status checks to pass** → add `Linux (Clang Debug)`, `Linux (Clang RelWithDebInfo)`, `Linux (Clang Release)`, `Linux (GCC Debug)`, `Windows (MSVC debug)`, `Windows (MSVC relwithdebinfo)`, `Windows (MSVC release)`.
+**After the CI PR is merged** (the checks only exist from then on), add required checks. Easiest: **Rulesets → ⋯ → Import a ruleset** with [`.github/rulesets/protect-main.json`](../../.github/rulesets/protect-main.json) (delete the old one first). Or edit the ruleset → ✅ **Require status checks to pass** → add `Linux (Clang Debug)`, `Linux (GCC Debug)`, `Windows (MSVC debug)`, `Windows (MSVC relwithdebinfo)`, `Windows (MSVC release)`.
 (Don't add required checks before that: open PRs without the workflow would be unmergeable. The same goes for every new job: add it to the required checks only after the PR that adds the job is merged.)
 
-The three configs cover different things. **Debug** catches logic errors with asserts on. **RelWithDebInfo** is optimised but keeps asserts and debug info, so it catches bugs that only show up when the optimiser reorders or removes code (uninitialised reads, undefined behaviour, missing `volatile`/atomics). **Release** adds LTO and turns asserts off, which is what exported games ship.
+**Why only Debug on Linux:** the Linux jobs check *portability*: Clang (also the compiler for Android) and GCC (its own warnings, such as `-Wduplicated-cond` and `-Wlogical-op`, and a stricter front end) must both accept the code. Optimiser-dependent bugs are caught by the MSVC RelWithDebInfo and Release jobs, and later by the sanitizer jobs. Building takes about 15 s. What can be slow is installing packages, so the downloaded `.deb` files are cached between runs (`actions/cache`).
+
+If the ruleset was imported with older check names (e.g. `Linux (Clang Release)`), untick or re-import after this change, otherwise PRs wait forever for checks that no longer run.
+
+The three Windows configs cover different things. **Debug** catches logic errors with asserts on. **RelWithDebInfo** is optimised but keeps asserts and debug info, so it catches bugs that only show up when the optimiser reorders or removes code (uninitialised reads, undefined behaviour, missing `volatile`/atomics). **Release** adds LTO and turns asserts off, which is what exported games ship.
 
 ## Step 2 — Lock down Actions settings
 
@@ -90,6 +94,17 @@ icacls F:\ /deny "meow2-runner:(OI)(CI)(M)"
    ```
    The labels `self-hosted, Windows, X64` are added automatically; `meow2` is what the workflow asks for.
 4. The runner now shows as **Idle** under Settings → Actions → Runners.
+
+## API docs on GitHub Pages
+
+Workflow: [`.github/workflows/docs.yml`](../../.github/workflows/docs.yml). On every push to `main` (and on manual runs), it publishes the Doxygen reference to **https://buttception.github.io/Meow2/**.
+
+1. **Build** (hosted Ubuntu, read-only token): check out **with submodules** (configuring needs the engine's libraries, e.g. spdlog, even with tests off), configure with `-DMEOW2_BUILD_TESTS=OFF`, build the `docs` target, and upload `docs/html` as a Pages artifact.
+2. **Deploy** (hosted Ubuntu): `actions/deploy-pages` publishes the artifact. This is the only job with write permissions (`pages: write`, plus `id-token: write`, which proves to Pages that the upload came from this workflow). It runs no repository code.
+
+**On pull requests, only the build runs** (check "Build API reference"), and the deploy job is skipped, so a PR can't publish anything. A change that breaks the docs build is caught on the PR, not after merging. (That's how #41 broke it: spdlog became required at configure time, and the docs workflow didn't check out submodules. Fixed in #43.)
+
+**One-time setup (owner):** Settings → Pages → Build and deployment → Source: **GitHub Actions**. The first run after that creates the `github-pages` environment. Until it's set, the deploy job fails with `Failed to create deployment (status: 404) … Ensure GitHub Pages has been enabled`. Re-run it from the Actions tab after enabling.
 
 ## How the Windows job finds Visual Studio
 

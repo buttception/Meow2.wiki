@@ -16,7 +16,7 @@ ctest --preset windows-msvc-debug --rerun-failed
 | `unit` | Tests one class/function in isolation, in milliseconds | GoogleTest, `meow2_add_test_suite()` |
 | `smoke` | Runs an executable and checks it starts, prints the expected text and exits with 0 | `meow2_add_smoke_test()` |
 | `integration` | Several modules together / CLI / build behaviour (e.g. `Build.Warnings.AreErrors`) | GoogleTest or `add_test()` |
-| `lint` | Source checks: `Format.Check`, `Lint.EditorConfig.TextFilesFollowRules` | `add_test()` |
+| `lint` | Source checks: `Format.Check`, `Lint.EditorConfig.TextFilesFollowRules`, `Docs.PublicApi.IsDocumented` | `add_test()` |
 | `gpu`, `visual`, `windows` | Need a GPU, golden images, or Windows | later milestones |
 
 ## Test names
@@ -27,7 +27,7 @@ ctest --preset windows-msvc-debug --rerun-failed
 
 ## Adding unit tests
 
-1. Put the test file next to the module's other tests: `Meow2Engine/tests/<Module>/<Thing>Tests.cpp`.
+1. Put the test file next to the module's other tests: `Meow2Engine/tests/<Subsystem>/[<Module>/]<Thing>Tests.cpp`.
 2. Write tests:
    ```cpp
    #include <Meow2/Core/Version.h>
